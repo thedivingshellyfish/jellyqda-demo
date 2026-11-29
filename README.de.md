@@ -8,7 +8,8 @@ führt R als WebAssembly aus ([webR](https://docs.r-wasm.org/webr/)), deshalb is
 eine statische Seite auf GitHub Pages. Kein Server, kein shinyapps.io; jede Besucherin
 hat ihr eigenes R und ihr eigenes Projekt, und nichts verlässt ihren Browser.
 
-> **Stand: Experiment.** Wenn es gut läuft, ersetzt es die Demo auf shinyapps.io.
+Der erste Start dauert ein, zwei Minuten (der Browser lädt R und die Pakete, etwa 100 MB);
+danach kommt das meiste aus dem Browser-Cache. Sie ersetzt die frühere Demo auf shinyapps.io.
 
 > **Alles ist erfunden.** Die vier Interviews in `app/data/` (Mara, Jonas, Selin, Alex)
 > und alle Personen, Firmen und Ereignisse sind ausgedacht. Die Interviews sind auf Englisch.
@@ -50,6 +51,19 @@ Etwas ändern, committen, auf `main` pushen. Die Action baut und veröffentlicht
 
 Startet die Demo nicht, zeigt die Lade-Seite die Fehlermeldungen der App und einen Knopf
 „Zeigen, was gerade passiert“.
+
+## Gut zu wissen
+
+- **RSQLite kommt von r-universe** (`cran.r-universe.dev`), nicht von CRAN: Shinylive nimmt
+  die WebAssembly-Fassung aus dem Repository, aus dem ein Paket installiert wurde, und das
+  webR-Repository hatte nur ein älteres RSQLite, das das aktuelle webR nicht laden konnte
+  („could not load dynamic lib RSQLite.so“). Scheitert einmal ein anderes Paket genauso,
+  warnt der Export-Schritt „Package version mismatch for …“; dann auch dieses von r-universe
+  installieren.
+- **Shinylive** wird in der neuesten Version genutzt; der Schritt „Which versions?“ im Log
+  zeigt jellyqda, RSQLite und Shinylive mit ihrer Herkunft.
+- **„preload error“**-Zeilen in der Browser-Konsole wie „Attaching package: bslib“ sind
+  normale R-Startmeldungen; die Lade-Seite zählt sie nicht als Fehler.
 
 ## Die App lokal ausprobieren (normales R)
 

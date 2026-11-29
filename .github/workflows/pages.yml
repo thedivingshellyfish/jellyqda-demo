@@ -30,8 +30,8 @@ concurrency:
 jobs:
   wasm:
     name: Build jellyqda for webR
+    # no "container:" here: build-rwasm@v2 starts the webR Docker image itself
     runs-on: ubuntu-latest
-    container: ghcr.io/r-wasm/webr:main
     steps:
       - uses: actions/checkout@v4
       - name: Build the WebAssembly package

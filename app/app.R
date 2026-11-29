@@ -7,21 +7,13 @@
 # no server: every visitor has their own R and their own project file, and
 # nothing they do leaves their browser. Reloading the page starts afresh.
 #
-# The GitHub Action (.github/workflows/pages.yml) exports this folder twice,
-# with a file LANG containing "en" or "de".
+# The GitHub Action (.github/workflows/pages.yml) installs jellyqda from
+# r-universe (https://thedivingshellyfish.r-universe.dev) and exports this
+# folder twice, with a file LANG containing "en" or "de". Shinylive puts
+# jellyqda and every package it needs as WebAssembly into the exported site,
+# so the browser loads everything from the demo site itself.
 
-# ---- jellyqda for webR ---------------------------------------------------------
-# jellyqda is not on CRAN; r-universe builds it automatically from GitHub, also
-# for webR (WebAssembly). The other packages come from the webR repository.
-# (The package name is in a variable on purpose, also below: Shinylive scans
-# the code for library() and pkg:: calls and would otherwise try to fetch
-# jellyqda from the webR repository, where it does not exist.)
-REPO <- "https://thedivingshellyfish.r-universe.dev"
-PKG  <- "jellyqda"
-if (identical(R.version$os, "emscripten") && !requireNamespace(PKG, quietly = TRUE)) {
-  webr::install(PKG, repos = c(REPO, "https://repo.r-wasm.org/"))
-}
-library(PKG, character.only = TRUE)
+library(jellyqda)
 library(shiny)
 library(bslib)        # used by the jellyqda app
 library(fontawesome)  # icons of the jellyqda app
@@ -103,8 +95,8 @@ build_demo <- function(path) {
 build_demo(file.path(tempdir(), "jellyqda-demo", "demo.jellyqda"))   # stays open for the app
 
 # the app of qda_app(), its UI and server (internal functions of jellyqda)
-jq_ui     <- getFromNamespace(".jellyqda_ui", PKG)
-jq_server <- getFromNamespace(".jellyqda_server", PKG)
+jq_ui     <- jellyqda:::.jellyqda_ui
+jq_server <- jellyqda:::.jellyqda_server
 
 server <- function(input, output, session) {
   showNotification(

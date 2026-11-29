@@ -20,12 +20,13 @@ their own project, and nothing leaves their browser.
 | `app/app.R` | the demo: the normal jellyqda app (UI and server of `qda_app()`) plus `build_demo()`, which creates the sample project (four interviews, code system with guideline, codings, memos, a summary, cases) |
 | `app/data/` | the four fictional interviews |
 | `loader/index.html` | the loading page: a diving jellyfish, what is happening right now and why it takes a moment; it disappears as soon as the app is ready |
-| `.github/workflows/pages.yml` | checks that jellyqda and its packages exist for webR, exports the app with Shinylive (English and German) and publishes everything on GitHub Pages |
+| `.github/workflows/pages.yml` | installs jellyqda from r-universe, exports the app with Shinylive (English and German, packages included) and publishes everything on GitHub Pages |
 
 The published page: `index.html` (loading page) → `app/en/` or `app/de/` (the app).
-jellyqda itself comes as a WebAssembly package from
-[r-universe](https://thedivingshellyfish.r-universe.dev), which builds it automatically
-from GitHub; all other packages come from the webR repository.
+jellyqda comes from [r-universe](https://thedivingshellyfish.r-universe.dev), which builds
+it automatically from GitHub, WebAssembly included. When exporting, Shinylive puts jellyqda
+and every package it needs as WebAssembly into the site, so the browser loads everything from
+the demo site itself.
 
 ## How a change gets online
 
@@ -47,10 +48,8 @@ Pages” → Run workflow), so the demo follows jellyqda `main`.
 3. Repository → **Settings** → **Pages** → **Source: GitHub Actions**.
 4. Actions → “Demo on GitHub Pages” → **Run workflow** (or just push again).
 
-The step “Are jellyqda and all packages it needs available for webR?” in the log says
-right away whether jellyqda and every dependency exist as WebAssembly. If one is missing
-(e.g. pdftools), jellyqda cannot be installed in the browser yet; the way out is to
-make that package optional (Suggests) in jellyqda.
+If the demo does not start, the loading page shows the error messages of the app and a
+button “Show what is happening”.
 
 ## Try the app locally (normal R)
 

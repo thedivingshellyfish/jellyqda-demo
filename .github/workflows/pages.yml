@@ -1,0 +1,111 @@
+# Builds the jellyqda web demo and publishes it on GitHub Pages.
+#
+#   1. wasm: builds jellyqda (from GitHub, branch main) for webR, R as
+#      WebAssembly, into a small package repository (_site/repo).
+#   2. site: checks that every package jellyqda needs exists for webR,
+#      exports the app twice with Shinylive (English and German), adds the
+#      loading page with the jellyfish and publishes everything.
+#
+# Runs on every push to main, by hand (Actions -> "Demo on GitHub Pages" ->
+# Run workflow) and once a week, so that the demo follows jellyqda main.
+
+name: Demo on GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * 1"   # Mondays 03:23 UTC
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    name: Build jellyqda for webR
+    runs-on: ubuntu-latest
+    container: ghcr.io/r-wasm/webr:main
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the WebAssembly package
+        uses: r-wasm/actions/build-rwasm@v2
+        with:
+          packages: thedivingshellyfish/jellyqda
+          repo-path: _site/repo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-repo
+          path: _site/repo
+
+  site:
+    name: Export the demo and publish it
+    needs: wasm
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::shinylive, any::desc
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm-repo
+          path: _site/repo
+
+      - name: Are all packages jellyqda needs available for webR?
+        shell: Rscript {0}
+        run: |
+          d <- desc::desc(text = readLines(url("https://raw.githubusercontent.com/thedivingshellyfish/jellyqda/main/DESCRIPTION")))
+          deps <- d$get_deps()
+          need <- setdiff(deps$package[deps$type %in% c("Depends", "Imports")], c("R", rownames(installed.packages(priority = "base"))))
+          need <- unique(c(need, "shiny", "bslib", "fontawesome"))
+          ver <- paste(R.version$major, sub("\\..*", "", R.version$minor), sep = ".")
+          have <- character()
+          for (v in c(ver, "4.5", "4.4")) {
+            u <- sprintf("https://repo.r-wasm.org/bin/emscripten/contrib/%s/PACKAGES", v)
+            p <- tryCatch(read.dcf(url(u)), error = function(e) NULL)
+            if (!is.null(p)) { have <- p[, "Package"]; cat("webR repository:", u, "\n"); break }
+          }
+          ok <- need %in% have
+          cat(sprintf("%-12s %s\n", need, ifelse(ok, "available for webR", "MISSING in webR")), sep = "")
+          if (!all(ok)) cat("::warning::Not available for webR: ", paste(need[!ok], collapse = ", "),
+                            ". jellyqda cannot be installed in the browser until these are optional (Suggests) or available.\n", sep = "")
+          cat("Built into this repository:", paste(list.files("_site/repo", recursive = TRUE, pattern = "^jellyqda"), collapse = ", "), "\n")
+
+      - name: Export the app with Shinylive (English and German)
+        shell: Rscript {0}
+        run: |
+          for (l in c("en", "de")) {
+            d <- file.path("build", l)
+            dir.create(d, recursive = TRUE)
+            file.copy(list.files("app", full.names = TRUE), d, recursive = TRUE)
+            writeLines(l, file.path(d, "LANG"))
+            shinylive::export(d, "_site/app", subdir = l, wasm_packages = FALSE)
+          }
+
+      - name: Loading page
+        run: |
+          cp loader/index.html loader/jellyqda-logo.svg _site/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

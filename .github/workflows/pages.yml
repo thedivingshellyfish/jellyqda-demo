@@ -36,7 +36,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: r-lib/actions/setup-r@v2
         with:
@@ -50,6 +50,16 @@ jobs:
 
       # The newest Shinylive release: its webR must match the webR the packages
       # were built with (an older webR could not load RSQLite.so)
+      # RSQLite from r-universe: its WebAssembly build there is current. The one
+      # in the webR repository (3.53.3) is older than CRAN and could not be
+      # loaded by the webR of Shinylive ("could not load dynamic lib
+      # RSQLite.so"). Shinylive takes the WebAssembly binary from the repository
+      # a package was installed from, so installing it from r-universe is enough.
+      - name: RSQLite from r-universe
+        shell: Rscript {0}
+        run: |
+          install.packages("RSQLite", repos = "https://cran.r-universe.dev", type = "source")
+
       - name: Newest Shinylive (webR) release
         id: shinylive
         env:
@@ -61,6 +71,8 @@ jobs:
         run: |
           d <- packageDescription("jellyqda")
           cat("jellyqda", d$Version, "from", d$Repository, "\n")
+          r <- packageDescription("RSQLite")
+          cat("RSQLite", r$Version, "from", r$Repository, "\n")
           cat("shinylive R package", as.character(packageVersion("shinylive")), "\n")
           cat("Shinylive assets (webR)", "${{ steps.shinylive.outputs.version }}", "\n")
 
@@ -84,7 +96,7 @@ jobs:
           cp loader/index.html loader/jellyqda-logo.svg _site/
           touch _site/.nojekyll
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 

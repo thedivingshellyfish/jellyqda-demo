@@ -34,10 +34,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # jellyqda's source next to it: built from this folder ("local::"), so the
+      # build does not have to look the package up on GitHub (that lookup ran
+      # with a shared token and failed: "res_one_row_df ... nrow(out) must equal 1")
+      - name: Get jellyqda (branch main)
+        uses: actions/checkout@v4
+        with:
+          repository: thedivingshellyfish/jellyqda
+          ref: main
+          path: jellyqda-src
       - name: Build the WebAssembly package
         uses: r-wasm/actions/build-rwasm@v2
         with:
-          packages: thedivingshellyfish/jellyqda
+          packages: local::jellyqda-src
           repo-path: _site/repo
       - uses: actions/upload-artifact@v4
         with:

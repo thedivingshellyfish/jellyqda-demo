@@ -20,10 +20,12 @@ hat ihr eigenes R und ihr eigenes Projekt, und nichts verlässt ihren Browser.
 | `app/app.R` | die Demo: die normale jellyqda-App (UI und Server von `qda_app()`) plus `build_demo()`, das das Beispielprojekt anlegt (vier Interviews, Codesystem mit Leitfaden, Codings, Memos, eine Zusammenfassung, Fälle) |
 | `app/data/` | die vier erfundenen Interviews |
 | `loader/index.html` | die Lade-Seite: eine tauchende Qualle, was gerade passiert und warum es einen Moment dauert; sie verschwindet, sobald die App bereit ist |
-| `.github/workflows/pages.yml` | baut jellyqda für webR, exportiert die App mit Shinylive (Englisch und Deutsch) und veröffentlicht alles auf GitHub Pages |
+| `.github/workflows/pages.yml` | prüft, ob jellyqda und seine Pakete für webR da sind, exportiert die App mit Shinylive (Englisch und Deutsch) und veröffentlicht alles auf GitHub Pages |
 
-Die veröffentlichte Seite: `index.html` (Lade-Seite) → `app/en/` bzw. `app/de/` (die App)
-und `repo/` (jellyqda als WebAssembly-Paket).
+Die veröffentlichte Seite: `index.html` (Lade-Seite) → `app/en/` bzw. `app/de/` (die App).
+jellyqda selbst kommt als WebAssembly-Paket von
+[r-universe](https://thedivingshellyfish.r-universe.dev), das es automatisch aus GitHub
+baut; alle anderen Pakete kommen aus dem webR-Repository.
 
 ## Wie eine Änderung online kommt
 
@@ -33,14 +35,20 @@ Etwas ändern, committen, auf `main` pushen. Die Action baut und veröffentlicht
 
 ## Einrichten (einmal)
 
-1. Auf GitHub das **leere** Repository `thedivingshellyfish/jellyqda-demo` anlegen
-   (ohne README, ohne Lizenz, die sind hier schon drin).
-2. Dieses Repository dorthin pushen.
+1. **r-universe** (baut jellyqda für webR): das Repository
+   `thedivingshellyfish/thedivingshellyfish.r-universe.dev` mit einer Datei
+   `packages.json` anlegen:
+   `[{"package": "jellyqda", "url": "https://github.com/thedivingshellyfish/jellyqda"}]`.
+   Dann die [r-universe-GitHub-App](https://github.com/apps/r-universe/installations/new)
+   für dein Konto installieren. Nach etwa einer Stunde zeigt
+   https://thedivingshellyfish.r-universe.dev jellyqda mit allen Builds, auch WebAssembly.
+2. Auf GitHub das **leere** Repository `thedivingshellyfish/jellyqda-demo` anlegen
+   (ohne README, ohne Lizenz, die sind hier schon drin) und dieses Repository dorthin pushen.
 3. Repository → **Settings** → **Pages** → **Source: GitHub Actions**.
 4. Actions → „Demo on GitHub Pages“ → **Run workflow** (oder einfach noch einmal pushen).
 
-Der Schritt „Are all packages jellyqda needs available for webR?“ im Log sagt sofort, ob
-es jede Abhängigkeit von jellyqda als WebAssembly gibt. Fehlt eine (z. B. pdftools), lässt
+Der Schritt „Are jellyqda and all packages it needs available for webR?“ im Log sagt
+sofort, ob es jellyqda und jede Abhängigkeit als WebAssembly gibt. Fehlt eine (z. B. pdftools), lässt
 sich jellyqda noch nicht im Browser installieren; der Ausweg ist, dieses Paket in jellyqda
 optional zu machen (Suggests).
 

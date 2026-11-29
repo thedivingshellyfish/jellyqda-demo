@@ -8,16 +8,15 @@
 # nothing they do leaves their browser. Reloading the page starts afresh.
 #
 # The GitHub Action (.github/workflows/pages.yml) exports this folder twice,
-# with a file LANG containing "en" or "de", and builds jellyqda for webR into
-# the package repository REPO below.
+# with a file LANG containing "en" or "de".
 
 # ---- jellyqda for webR ---------------------------------------------------------
-# jellyqda is not on CRAN, so the Action builds it for WebAssembly and puts it
-# next to the demo (repo/). The other packages come from the webR repository.
+# jellyqda is not on CRAN; r-universe builds it automatically from GitHub, also
+# for webR (WebAssembly). The other packages come from the webR repository.
 # (The package name is in a variable on purpose: Shinylive scans the code for
 # library() calls and would otherwise try to fetch jellyqda from the webR
 # repository, where it does not exist.)
-REPO <- "https://thedivingshellyfish.github.io/jellyqda-demo/repo/"
+REPO <- "https://thedivingshellyfish.r-universe.dev"
 PKG  <- "jellyqda"
 if (identical(R.version$os, "emscripten") && !requireNamespace(PKG, quietly = TRUE)) {
   webr::install(PKG, repos = c(REPO, "https://repo.r-wasm.org/"))

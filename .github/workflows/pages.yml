@@ -1,13 +1,14 @@
 # Builds the jellyqda web demo and publishes it on GitHub Pages.
 #
-#   1. wasm: builds jellyqda (from GitHub, branch main) for webR, R as
-#      WebAssembly, into a small package repository (_site/repo).
-#   2. site: checks that every package jellyqda needs exists for webR,
-#      exports the app twice with Shinylive (English and German), adds the
-#      loading page with the jellyfish and publishes everything.
+# jellyqda itself comes as a WebAssembly package from r-universe
+# (https://thedivingshellyfish.r-universe.dev), which builds it automatically
+# from GitHub for webR, Windows, macOS and Linux. This workflow
+#   - checks that jellyqda and every package it needs exist for webR,
+#   - exports the app twice with Shinylive (English and German),
+#   - adds the loading page with the jellyfish and publishes everything.
 #
 # Runs on every push to main, by hand (Actions -> "Demo on GitHub Pages" ->
-# Run workflow) and once a week, so that the demo follows jellyqda main.
+# Run workflow) and once a week.
 
 name: Demo on GitHub Pages
 
@@ -28,34 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  wasm:
-    name: Build jellyqda for webR
-    # no "container:" here: build-rwasm@v2 starts the webR Docker image itself
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      # jellyqda's source next to it: built from this folder ("local::"), so the
-      # build does not have to look the package up on GitHub (that lookup ran
-      # with a shared token and failed: "res_one_row_df ... nrow(out) must equal 1")
-      - name: Get jellyqda (branch main)
-        uses: actions/checkout@v4
-        with:
-          repository: thedivingshellyfish/jellyqda
-          ref: main
-          path: jellyqda-src
-      - name: Build the WebAssembly package
-        uses: r-wasm/actions/build-rwasm@v2
-        with:
-          packages: local::jellyqda-src
-          repo-path: _site/repo
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wasm-repo
-          path: _site/repo
-
   site:
     name: Export the demo and publish it
-    needs: wasm
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -71,30 +46,31 @@ jobs:
         with:
           packages: any::shinylive, any::desc
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: wasm-repo
-          path: _site/repo
-
-      - name: Are all packages jellyqda needs available for webR?
+      - name: Are jellyqda and all packages it needs available for webR?
         shell: Rscript {0}
         run: |
+          pk <- function(u) tryCatch(read.dcf(url(u)), error = function(e) NULL)
+          ver <- NULL; webr <- NULL
+          for (v in c("4.6", "4.5", "4.4")) {
+            webr <- pk(sprintf("https://repo.r-wasm.org/bin/emscripten/contrib/%s/PACKAGES", v))
+            if (!is.null(webr)) { ver <- v; break }
+          }
+          cat("webR repository: R", ver, "\n")
+          univ <- pk(sprintf("https://thedivingshellyfish.r-universe.dev/bin/emscripten/contrib/%s/PACKAGES", ver))
+          if (is.null(univ) || !"jellyqda" %in% univ[, "Package"]) {
+            cat("::error::jellyqda is not (yet) built for webR on https://thedivingshellyfish.r-universe.dev - see the r-universe build log there.\n")
+            quit(status = 1)
+          }
+          cat("jellyqda for webR on r-universe:", univ[univ[, "Package"] == "jellyqda", "Version"], "\n")
           d <- desc::desc(text = readLines(url("https://raw.githubusercontent.com/thedivingshellyfish/jellyqda/main/DESCRIPTION")))
           deps <- d$get_deps()
           need <- setdiff(deps$package[deps$type %in% c("Depends", "Imports")], c("R", rownames(installed.packages(priority = "base"))))
           need <- unique(c(need, "shiny", "bslib", "fontawesome"))
-          ver <- paste(R.version$major, sub("\\..*", "", R.version$minor), sep = ".")
-          have <- character()
-          for (v in c(ver, "4.5", "4.4")) {
-            u <- sprintf("https://repo.r-wasm.org/bin/emscripten/contrib/%s/PACKAGES", v)
-            p <- tryCatch(read.dcf(url(u)), error = function(e) NULL)
-            if (!is.null(p)) { have <- p[, "Package"]; cat("webR repository:", u, "\n"); break }
-          }
+          have <- c(webr[, "Package"], univ[, "Package"])
           ok <- need %in% have
           cat(sprintf("%-12s %s\n", need, ifelse(ok, "available for webR", "MISSING in webR")), sep = "")
           if (!all(ok)) cat("::warning::Not available for webR: ", paste(need[!ok], collapse = ", "),
                             ". jellyqda cannot be installed in the browser until these are optional (Suggests) or available.\n", sep = "")
-          cat("Built into this repository:", paste(list.files("_site/repo", recursive = TRUE, pattern = "^jellyqda"), collapse = ", "), "\n")
 
       - name: Export the app with Shinylive (English and German)
         shell: Rscript {0}

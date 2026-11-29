@@ -13,9 +13,9 @@
 # ---- jellyqda for webR ---------------------------------------------------------
 # jellyqda is not on CRAN; r-universe builds it automatically from GitHub, also
 # for webR (WebAssembly). The other packages come from the webR repository.
-# (The package name is in a variable on purpose: Shinylive scans the code for
-# library() calls and would otherwise try to fetch jellyqda from the webR
-# repository, where it does not exist.)
+# (The package name is in a variable on purpose, also below: Shinylive scans
+# the code for library() and pkg:: calls and would otherwise try to fetch
+# jellyqda from the webR repository, where it does not exist.)
 REPO <- "https://thedivingshellyfish.r-universe.dev"
 PKG  <- "jellyqda"
 if (identical(R.version$os, "emscripten") && !requireNamespace(PKG, quietly = TRUE)) {
@@ -102,17 +102,21 @@ build_demo <- function(path) {
 
 build_demo(file.path(tempdir(), "jellyqda-demo", "demo.jellyqda"))   # stays open for the app
 
+# the app of qda_app(), its UI and server (internal functions of jellyqda)
+jq_ui     <- getFromNamespace(".jellyqda_ui", PKG)
+jq_server <- getFromNamespace(".jellyqda_server", PKG)
+
 server <- function(input, output, session) {
   showNotification(
     if (LANG == "en") "Demo with fictional interviews. Everything runs in your browser; reloading the page starts afresh."
     else "Demo mit erfundenen Interviews. Alles läuft in deinem Browser; neu laden fängt von vorne an.",
     duration = 12, type = "message")
-  jellyqda:::.jellyqda_server(input, output, session)
+  jq_server(input, output, session)
 }
 
 ui <- function(req) {
   qda_language(LANG)
-  jellyqda:::.jellyqda_ui(req)
+  jq_ui(req)
 }
 
 shinyApp(ui = ui, server = server)

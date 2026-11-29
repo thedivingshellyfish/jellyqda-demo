@@ -49,24 +49,38 @@ jobs:
       - name: Are jellyqda and all packages it needs available for webR?
         shell: Rscript {0}
         run: |
-          pk <- function(u) tryCatch(read.dcf(url(u)), error = function(e) NULL)
-          ver <- NULL; webr <- NULL
-          for (v in c("4.6", "4.5", "4.4")) {
-            webr <- pk(sprintf("https://repo.r-wasm.org/bin/emscripten/contrib/%s/PACKAGES", v))
-            if (!is.null(webr)) { ver <- v; break }
+          # Package lists of a CRAN-like repository; available.packages() also
+          # reads the packed forms (PACKAGES.rds / PACKAGES.gz) that r-universe uses.
+          # (Warnings are expected while R tries the forms one by one.)
+          pk <- function(contrib) {
+            a <- tryCatch(suppressWarnings(available.packages(contriburl = contrib, filters = list())),
+                          error = function(e) NULL)
+            if (is.null(a) || !nrow(a)) NULL else a
           }
-          cat("webR repository: R", ver, "\n")
-          univ <- pk(sprintf("https://thedivingshellyfish.r-universe.dev/bin/emscripten/contrib/%s/PACKAGES", ver))
-          if (is.null(univ) || !"jellyqda" %in% univ[, "Package"]) {
-            cat("::error::jellyqda is not (yet) built for webR on https://thedivingshellyfish.r-universe.dev - see the r-universe build log there.\n")
-            quit(status = 1)
+          # the R version for which r-universe has built jellyqda for webR
+          ver <- NULL; univ <- NULL
+          for (v in c("4.7", "4.6", "4.5", "4.4")) {
+            u <- pk(sprintf("https://thedivingshellyfish.r-universe.dev/bin/emscripten/contrib/%s", v))
+            if (!is.null(u) && nrow(u) && "jellyqda" %in% u[, "Package"]) { ver <- v; univ <- u; break }
           }
+          if (is.null(ver)) {
+            # not fatal: the demo is still exported, so it can be tried in the browser
+            cat("::warning::jellyqda for webR not found in the package lists of https://thedivingshellyfish.r-universe.dev. Exporting anyway.\n")
+            for (v in c("4.6", "4.5")) for (f in c("PACKAGES", "PACKAGES.gz", "PACKAGES.rds")) {
+              u <- sprintf("https://thedivingshellyfish.r-universe.dev/bin/emscripten/contrib/%s/%s", v, f)
+              ok <- tryCatch({ con <- url(u, "rb"); close(con); TRUE }, error = function(e) FALSE, warning = function(w) FALSE)
+              cat(sprintf("  %-75s %s\n", u, if (ok) "found" else "not found"))
+            }
+            quit(status = 0)
+          }
+          webr <- pk(sprintf("https://repo.r-wasm.org/bin/emscripten/contrib/%s", ver))
+          cat("R version for webR:", ver, "\n")
           cat("jellyqda for webR on r-universe:", univ[univ[, "Package"] == "jellyqda", "Version"], "\n")
           d <- desc::desc(text = readLines(url("https://raw.githubusercontent.com/thedivingshellyfish/jellyqda/main/DESCRIPTION")))
           deps <- d$get_deps()
           need <- setdiff(deps$package[deps$type %in% c("Depends", "Imports")], c("R", rownames(installed.packages(priority = "base"))))
           need <- unique(c(need, "shiny", "bslib", "fontawesome"))
-          have <- c(webr[, "Package"], univ[, "Package"])
+          have <- c(if (!is.null(webr)) webr[, "Package"], univ[, "Package"])
           ok <- need %in% have
           cat(sprintf("%-12s %s\n", need, ifelse(ok, "available for webR", "MISSING in webR")), sep = "")
           if (!all(ok)) cat("::warning::Not available for webR: ", paste(need[!ok], collapse = ", "),

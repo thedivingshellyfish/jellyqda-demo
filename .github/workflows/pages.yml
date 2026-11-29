@@ -96,7 +96,7 @@ jobs:
           cp loader/index.html loader/jellyqda-logo.svg _site/
           touch _site/.nojekyll
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 

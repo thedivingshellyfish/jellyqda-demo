@@ -182,6 +182,8 @@
   function report(msg, always) {
     msg = String(msg);
     if (!always && !/error|fehler/i.test(msg) || /'try' instruction is deprecated/.test(msg) || errs.indexOf(msg) >= 0) return;
+    // ordinary R start-up messages that Shinylive also reports as "preload error"
+    if (/^preload error:\s*(Attaching package|The following objects? (is|are) masked|\s+\S+\s*$|$)/.test(msg)) return;
     errs.push(msg);
     errLog.textContent = errs.slice(-12).join("\n");
     errBox.hidden = false;

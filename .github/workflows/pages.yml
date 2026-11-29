@@ -46,13 +46,23 @@ jobs:
       # jellyqda comes from r-universe (extra repository above), the rest from CRAN
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: any::shinylive, jellyqda, any::shiny, any::bslib, any::fontawesome
+          packages: github::posit-dev/r-shinylive, jellyqda, any::shiny, any::bslib, any::fontawesome
 
-      - name: Which jellyqda?
+      # The newest Shinylive release: its webR must match the webR the packages
+      # were built with (an older webR could not load RSQLite.so)
+      - name: Newest Shinylive (webR) release
+        id: shinylive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "version=$(gh release view --repo posit-dev/shinylive --json tagName -q .tagName | sed 's/^v//')" >> "$GITHUB_OUTPUT"
+
+      - name: Which versions?
         shell: Rscript {0}
         run: |
           d <- packageDescription("jellyqda")
           cat("jellyqda", d$Version, "from", d$Repository, "\n")
+          cat("shinylive R package", as.character(packageVersion("shinylive")), "\n")
+          cat("Shinylive assets (webR)", "${{ steps.shinylive.outputs.version }}", "\n")
 
       - name: Export the app with Shinylive (English and German)
         shell: Rscript {0}
@@ -64,7 +74,8 @@ jobs:
             writeLines(l, file.path(d, "LANG"))
             # wasm_packages = TRUE: jellyqda (from r-universe) and all other
             # packages are put into the site as WebAssembly binaries
-            shinylive::export(d, "_site/app", subdir = l, wasm_packages = TRUE)
+            shinylive::export(d, "_site/app", subdir = l, wasm_packages = TRUE,
+                              assets_version = "${{ steps.shinylive.outputs.version }}")
           }
           cat("Size of the site:", round(sum(file.size(list.files("_site", recursive = TRUE, full.names = TRUE))) / 2^20), "MB\n")
 

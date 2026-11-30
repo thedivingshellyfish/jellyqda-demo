@@ -91,6 +91,9 @@ jobs:
           }
           cat("Size of the site:", round(sum(file.size(list.files("_site", recursive = TRUE, full.names = TRUE))) / 2^20), "MB\n")
 
+      - name: Family footer (current version from the jellyqda repository)
+        run: python3 tools/family_footer.py demo loader/index.html
+
       - name: Loading page
         run: |
           cp loader/index.html loader/jellyqda-logo.svg _site/

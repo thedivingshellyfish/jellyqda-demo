@@ -29,6 +29,15 @@
   /* the app loads underneath, invisible and not clickable, until it is ready */
   #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; transition: opacity .6s; z-index: 1; }
   #app.ready { opacity: 1; pointer-events: auto; }
+  /* legal notice link that stays while the demo runs (the loading page with
+     the family footer is gone then): small label bottom left, over the app,
+     shown only once the app frame is ready. Text and link come from the
+     family footer (filled in below), so they follow its source. */
+  .legal-pill { display: none; position: fixed; left: 8px; bottom: 6px; z-index: 3; padding: 2px 9px; border-radius: 999px;
+    font: 11px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-decoration: none; color: var(--muted);
+    background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); opacity: .8; }
+  .legal-pill:hover, .legal-pill:focus-visible { opacity: 1; color: var(--ink); }
+  #app.ready ~ .legal-pill { display: block; }
   #loader { position: fixed; inset: 0; z-index: 2; background: var(--bg); overflow: auto; display: flex; flex-direction: column; align-items: center; padding: 24px 16px; transition: opacity .6s; }
   #loader.gone { opacity: 0; pointer-events: none; }
   .wrap { width: 100%; max-width: 560px; margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
@@ -156,6 +165,7 @@
   </div>
 </div>
 <iframe id="app" title="jellyqda" allow="clipboard-write"></iframe>
+<a class="legal-pill" id="legalpill" href="https://thedivingshellyfish.github.io/jellyqda/impressum/" target="_blank" rel="noopener">Legal notice &amp; privacy</a>
 
 <script>
 (function () {
@@ -175,7 +185,7 @@
       slow: "This is taking longer than usual. With a slow connection it can take a few minutes. If nothing happens, reload the page.",
       reload: "Reload", show: "Show what is happening", other: "Deutsch", otherLang: "de", sec: " s",
       errH: "Something went wrong.", err: "The demo reported an error while starting. Reloading often helps; if not, the messages below help to find the cause:",
-      foot: 'jellyqda is free (MIT) and runs fully offline · <a href="' + SITE + 'jellyqda/">Project website</a> · <a href="https://github.com/thedivingshellyfish/jellyqda">GitHub</a> · <a href="https://github.com/thedivingshellyfish/jellyqda/blob/main/docs/wiki/Home.md">Wiki</a> · <a href="' + SITE + 'jellyqda-converter/">Converter</a> · <a href="' + SITE + 'jellyqda-assistant/">Assistant</a> · <a href="' + SITE + 'jellyqda-drift-and-play/">drift &amp; play</a><br>Privacy: no cookies, no tracking. Everything, R and the packages included, is loaded from this site on GitHub Pages; GitHub (GitHub, Inc.) stores your IP address when you visit.'
+      foot: 'jellyqda is free (MIT) and runs fully offline · <a href="https://github.com/thedivingshellyfish/jellyqda/blob/main/docs/wiki/Home.md">Wiki</a><br>Privacy: no cookies, no tracking. Everything, R and the packages included, is loaded from this site on GitHub Pages; GitHub (GitHub, Inc.) stores your IP address when you visit.'
     },
     de: {
       steps: ["R wird in deinem Browser gestartet (webR) …", "Die Pakete werden geladen: jellyqda, Shiny, SQLite … (beim ersten Mal dauert das etwas)",
@@ -188,12 +198,15 @@
       slow: "Das dauert länger als sonst. Bei einer langsamen Verbindung kann es ein paar Minuten dauern. Wenn sich nichts tut, lade die Seite neu.",
       reload: "Neu laden", show: "Zeigen, was gerade passiert", other: "English", otherLang: "en", sec: " s",
       errH: "Da ist etwas schiefgegangen.", err: "Die Demo hat beim Starten einen Fehler gemeldet. Neu laden hilft oft; wenn nicht, helfen die Meldungen unten, die Ursache zu finden:",
-      foot: 'jellyqda ist frei (MIT) und läuft komplett offline · <a href="' + SITE + 'jellyqda/de/">Projektseite</a> · <a href="https://github.com/thedivingshellyfish/jellyqda">GitHub</a> · <a href="https://github.com/thedivingshellyfish/jellyqda/blob/main/docs/wiki/de/Home.md">Wiki</a> · <a href="' + SITE + 'jellyqda-converter/de/">Converter</a> · <a href="' + SITE + 'jellyqda-assistant/de/">Assistenz</a> · <a href="' + SITE + 'jellyqda-drift-and-play/de/">drift &amp; play</a><br>Datenschutz: keine Cookies, kein Tracking. Alles, auch R und die Pakete, kommt von dieser Seite auf GitHub Pages; GitHub (GitHub, Inc.) speichert beim Aufruf deine IP-Adresse.'
+      foot: 'jellyqda ist frei (MIT) und läuft komplett offline · <a href="https://github.com/thedivingshellyfish/jellyqda/blob/main/docs/wiki/de/Home.md">Wiki</a><br>Datenschutz: keine Cookies, kein Tracking. Alles, auch R und die Pakete, kommt von dieser Seite auf GitHub Pages; GitHub (GitHub, Inc.) speichert beim Aufruf deine IP-Adresse.'
     }
   }[lang];
 
   document.querySelectorAll("[data-t]").forEach(function (el) { var k = el.getAttribute("data-t"); if (T[k]) el.textContent = T[k]; });
   document.getElementById("foot").innerHTML = T.foot;
+  // the legal notice label over the running demo: same text and link as in the family footer
+  var fam = document.querySelector('.jq-fam[lang="' + lang + '"] .jq-fam-legal'), pill = document.getElementById("legalpill");
+  if (fam && pill) { pill.href = fam.href; pill.innerHTML = fam.innerHTML; }
   var ll = document.getElementById("langlink");
   ll.textContent = T.other; ll.href = "?lang=" + T.otherLang; ll.hreflang = ll.lang = T.otherLang;
 

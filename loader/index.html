@@ -170,7 +170,16 @@
 <script>
 (function () {
   var q = new URLSearchParams(location.search).get("lang");
-  var lang = q === "de" || q === "en" ? q : (/^de\b/i.test(navigator.language || "") ? "de" : "en");
+  var explicit = q === "de" || q === "en";
+  var lang = explicit ? q : (/^de\b/i.test(navigator.language || "") ? "de" : "en");
+  // Only the loader sees ?lang=. Resolve it before starting Shinylive:
+  // jellyqda's 17-language.js would otherwise redirect the inner frame
+  // while Firefox is still parsing its <head>.
+  try {
+    var saved = localStorage.getItem("jellyqda_lang");
+    if (!explicit && (saved === "de" || saved === "en")) lang = saved;
+    if (saved && saved !== lang) localStorage.setItem("jellyqda_lang", lang);
+  } catch (e) { /* Storage is optional, as in jellyqda itself. */ }
   document.documentElement.lang = lang;
   var SITE = "https://thedivingshellyfish.github.io/";
   var T = {
